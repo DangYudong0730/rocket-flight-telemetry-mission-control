@@ -1,0 +1,56 @@
+使用:
+#include "lora01.h"
+#include <stdio.h>
+#include <string.h>
+
+私有变量/* USER CODE BEGIN PV */
+LORA01_Config_t g_lora_cfg;
+uint8_t g_lora_rx[256];
+
+
+
+usercode  begin3:
+
+LORA01_GPIO_Init();
+LORA01_Init(&huart2);
+
+LORA01_DefaultConfig(&g_lora_cfg);
+
+/* ====== 这里是你最常改的地方 ====== */
+g_lora_cfg.addr     = 0x0001;                                                                                              // 本机地址
+g_lora_cfg.channel  = LORA01_FREQ_TO_CHANNEL(433);                                          // 433MHz -> 23
+g_lora_cfg.air_rate = LORA01_WLRATE_19K2;                                                               // 空中速率
+g_lora_cfg.tx_power = LORA01_TPOWER_20DBM;                                                      // 最大发射功率
+g_lora_cfg.work_mode = LORA01_WORKMODE_NORMAL;                                      // 普通模式
+g_lora_cfg.tx_mode   = LORA01_TMODE_TRANSPARENT;                                        // 透明传输
+g_lora_cfg.uart_rate = LORA01_UARTRATE_115200;                                                  // 串口也设成115200
+g_lora_cfg.uart_parity = LORA01_UARTPARI_NONE;
+LORA01_ApplyConfig(&g_lora_cfg) ;/* 写入模块参数 */
+{
+    // 这里处理错误
+}
+
+
+
+
+main主逻辑中如何调用:
+①发送字符串
+LORA01_SendString("hello lora\r\n", 100);
+②发送字节
+uint8_t tx_buf[] = {0x11, 0x22, 0x33, 0x44};
+LORA01_SendBytes(tx_buf, sizeof(tx_buf), 100);
+③接收
+LORA01_Poll();
+
+if (LORA01_FrameAvailable())
+{
+    uint16_t len = LORA01_ReadFrame(g_lora_rx, sizeof(g_lora_rx) - 1);
+    if (len > 0)
+    {
+        g_lora_rx[len] = 0;
+
+        // 这里就是收到的数据
+        HAL_UART_Transmit(&huart1, g_lora_rx, len, 100);
+        HAL_UART_Transmit(&huart1, (uint8_t*)"\r\n", 2, 100);
+    }
+}

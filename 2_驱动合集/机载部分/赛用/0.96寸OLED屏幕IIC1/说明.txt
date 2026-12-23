@@ -1,0 +1,85 @@
+屏幕芯片：SSD1306
+分辨率：128×64
+I2C句柄：hi2c1
+
+定义的函数有:
+OLED_Init()
+OLED_Clear()
+OLED_ShowString()
+OLED_ShowInt()
+OLED_ShowFloat()
+OLED_Refresh()
+
+宏定义：
+OLED 地址
+屏幕宽高
+列偏移
+黑白颜色定义
+
+oled.c 是实现文件,主要负责：
+
+①往 OLED 发命令
+比如初始化命令、翻页命令、设置列地址
+
+②往 OLED 发显示数据
+也就是把你要显示的内容通过 IIC 发到屏幕上
+维护一块显示缓冲区
+也就是 OLED_GRAM
+③实现各种显示函数
+比如：
+画点
+显示一个字符
+显示字符串
+显示整数
+显示浮点数
+
+最常用的调用方式
+
+①初始化:
+OLED_Init();
+OLED_Clear();
+
+②循环里:
+OLED_Fill(OLED_COLOR_BLACK);   // 先清缓冲区
+
+OLED_ShowString(...);          // 写字符串
+OLED_ShowInt(...);             // 写整数
+OLED_ShowFloat(...);           // 写浮点数
+
+OLED_Refresh();                // 最后统一刷新到屏幕
+
+调用示例:
+#include "main.h"
+#include "i2c.h"
+#include "gpio.h"
+#include "oled.h"
+
+int main(void)
+{
+  HAL_Init();
+  SystemClock_Config();
+
+  MX_GPIO_Init();
+  MX_I2C1_Init();
+
+  OLED_Init();
+  OLED_Clear();
+
+  while (1)
+  {
+    OLED_Fill(OLED_COLOR_BLACK);
+
+    OLED_ShowString(0, 0, "COUNT:");
+    OLED_ShowInt(56, 0, 30);
+
+    OLED_ShowString(0, 16, "TEMP:");
+    OLED_ShowFloat(48, 16, 25.88f, 2);
+
+    OLED_ShowString(0, 32, "HELLO");
+    OLED_ShowString(0, 48, "123456");
+
+    OLED_Refresh();
+
+    HAL_Delay(500);
+  }
+}

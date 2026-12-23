@@ -1,0 +1,42 @@
+①atk_mo1218.c / atk_mo1218.h
+这是最上层的 GPS 驱动封装
+作用是：
+初始化模块
+更新并解析定位数据
+直接拿到 UTC 时间、经纬度、高度、速度、定位状态等
+
+②atk_mo1218_uart.c / atk_mo1218_uart.h
+GPS 串口驱动
+作用是：
+串口初始化
+串口发送/接收
+接收一整帧 GPS 数据
+中断里收数据
+
+③atk_mo1218_nmea_msg.c / atk_mo1218_nmea_msg.h
+这是 NMEA 解析驱动
+作用是解析语句：
+GGA
+GSA
+GSV
+GLL
+RMC
+VTG
+ZDA
+
+关键拿：
+时间
+经度纬度
+速度
+卫星数
+
+
+④atk_mo1218_bin_msg.c / atk_mo1218_bin_msg.h
+二进制配置指令驱动
+作用:给 GPS 模块发配置命令
+如：
+恢复出厂
+设置输出类型
+设置 NMEA 语句输出
+设置定位频率
+设置 GPS/北斗组合

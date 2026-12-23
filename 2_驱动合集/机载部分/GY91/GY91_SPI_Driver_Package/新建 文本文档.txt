@@ -1,0 +1,92 @@
+你现在的串口输出是：
+
+GY91 INIT OK
+MAG_ONLINE:1 BARO_ONLINE:1 WHO:0x71 BARO_ID:0x58
+ROLL:0.79,PITCH:-1.34,YAW:0.23,TEMP:26.25,PRESS:999.40,ALT:0.10,MAG_VALID:1,CAL:0
+
+可以这样判断：
+
+GY91 INIT OK：说明 GY91_Init(&hspi1) 返回成功了。测试例程本身就是这么判断的。
+MAG_ONLINE:1：磁力计初始化成功。
+BARO_ONLINE:1：气压计初始化成功。
+WHO:0x71：主 IMU 的 WHO_AM_I 正常，驱动里把 0x71 / 0x73 / 0x70 都作为可接受值。
+BARO_ID:0x58：BMP280 的 ID 正常。
+TEMP:26.25：温度很正常。
+PRESS:999.40：气压也正常，不离谱。
+ALT:0.10：这是相对高度，驱动会在初始化末尾做一次高度归零，所以刚开机附近看到 0 附近很正常。
+MAG_VALID:1：这一帧磁力计数据有效。
+CAL:0：只是说明磁力计还没完成在线校准，不代表初始化失败。驱动里 mag_valid 和 mag_calibrated 本来就是两个不同状态。
+现在有没有大的不合理之处
+
+没有。
+按你这次这组数据看，已经属于“能正常往下开发”的状态。
+
+唯一需要你知道的是：
+
+CAL:0 不是故障
+它只表示磁力计还没校准完成
+你把模块多转几圈、各方向转一转，后面它才可能变成 CAL:1
+现在有哪些变量/接口可以判断“初始化完成”
+
+你这版驱动里，已经有一套现成的判断接口了：
+
+最直接的判断标准
+
+满足下面这几条，就可以认为初始化已经完成而且基本正常：
+
+GY91_Init(&hspi1) == HAL_OK
+GY91_GetInitStep() == 9
+GY91_GetWhoAmI() 是 0x71 / 0x73 / 0x70
+GY91_GetBaroId() == 0x58
+GY91_IsBaroOnline() == 1
+
+其中，GY91_GetInitStep() 在驱动最后初始化成功时会被设成 9。
+
+你现在最有用的几个量
+
+如果你想在程序里直接判断，我建议盯这几个：
+
+GY91_Init(&hspi1)          // 返回 HAL_OK 说明初始化函数本身成功
+GY91_GetInitStep()         // == 9 说明走完整套初始化
+GY91_GetWhoAmI()           // 看主IMU ID
+GY91_GetBaroId()           // 看BMP280 ID
+GY91_IsMagOnline()         // 磁力计在线
+GY91_IsBaroOnline()        // 气压计在线
+运行阶段再看这两个
+imu.mag_valid
+imu.mag_calibrated
+
+它们的含义是：
+
+imu.mag_valid：这一帧磁力计数据是否有效
+imu.mag_calibrated：磁力计是否完成校准
+
+这两个不能单独拿来判断初始化是否完成，因为它们是运行时状态，不是整套初始化总状态。
+
+你现在最稳的“初始化完成判据”
+
+我建议你以后直接用这一套：
+
+if (GY91_Init(&hspi1) == HAL_OK &&
+    GY91_GetInitStep() == 9 &&
+    GY91_IsBaroOnline() == 1 &&
+    GY91_GetBaroId() == 0x58)
+{
+    // 可以认为初始化完成
+}
+
+如果你还希望把磁力计也算进“完整初始化”，再加：
+
+GY91_IsMagOnline() == 1
+最后给你一句总判断
+
+你这版已经基本通了。
+当前最像“初始化完成”的标志组合就是：
+
+GY91 INIT OK
+MAG_ONLINE:1 BARO_ONLINE:1 WHO:0x71 BARO_ID:0x58
+
+这组已经很有说服力了。
+CAL:0 不影响你认定初始化完成，它只影响后面磁力计航向精度。
+
+要是你愿意，我可以下一条直接给你补一段 GY91_IsReady() 风格的判断代码，让你在 main.c 里一行就能判断模块是否准备完成。

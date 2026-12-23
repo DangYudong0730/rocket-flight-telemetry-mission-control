@@ -1,0 +1,9 @@
+../Core/Src/atk_mw1278d_uart.c:18:6:atk_mw1278d_uart_attach	1
+../Core/Src/atk_mw1278d_uart.c:23:21:atk_mw1278d_uart_get_handle	1
+../Core/Src/atk_mw1278d_uart.c:28:6:atk_mw1278d_uart_init	2
+../Core/Src/atk_mw1278d_uart.c:48:6:atk_mw1278d_uart_printf	4
+../Core/Src/atk_mw1278d_uart.c:75:6:atk_mw1278d_uart_rx_restart	1
+../Core/Src/atk_mw1278d_uart.c:82:10:atk_mw1278d_uart_rx_get_frame	3
+../Core/Src/atk_mw1278d_uart.c:99:10:atk_mw1278d_uart_rx_get_frame_len	2
+../Core/Src/atk_mw1278d_uart.c:104:6:atk_mw1278d_uart_poll	4
+../Core/Src/atk_mw1278d_uart.c:115:6:atk_mw1278d_uart_rx_cplt_callback	4

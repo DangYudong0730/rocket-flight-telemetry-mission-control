@@ -1,0 +1,63 @@
+/* main.c 需要加的内容示例 */
+
+/* USER CODE BEGIN Includes */
+#include "wh102_lora.h"
+/* USER CODE END Includes */
+
+/* USER CODE BEGIN PV */
+WH102_LoRaConfig_t g_lora_cfg;
+uint8_t g_tx_38[38] = {
+    0x55,0xAA,0x01,0x26,
+    0x01,0x02,0x03,0x04,
+    0x05,0x06,0x07,0x08,
+    0x09,0x0A,0x0B,0x0C,
+    0x0D,0x0E,0x0F,0x10,
+    0x11,0x12,0x13,0x14,
+    0x15,0x16,0x17,0x18,
+    0x19,0x1A,0x1B,0x1C,
+    0x1D,0x1E,0x1F,0x20,
+    0x21,0x22
+};
+uint8_t g_rx_buf[64];
+uint16_t g_rx_len = 0;
+/* USER CODE END PV */
+
+int main(void)
+{
+  HAL_Init();
+  SystemClock_Config();
+  MX_GPIO_Init();
+  MX_USART2_UART_Init();
+
+  /* USER CODE BEGIN 2 */
+  WH102_LoRa_Begin();
+
+  /* 读取一下当前参数 */
+  WH102_LoRa_ReadConfig(&g_lora_cfg);
+
+  /* 设置地址=1, 信道=0x17，并保存 */
+  WH102_LoRa_SetAddressChannel(0x0001, 0x17, 1);
+
+  /* 透明模式 */
+  WH102_LoRa_SetTransparentMode(1);
+  /* USER CODE END 2 */
+
+  while (1)
+  {
+    /* USER CODE BEGIN WHILE */
+    static uint32_t last_tick = 0;
+
+    if (HAL_GetTick() - last_tick >= 1000)
+    {
+        last_tick = HAL_GetTick();
+        WH102_LoRa_Send38Bytes(g_tx_38, 500);
+    }
+
+    g_rx_len = WH102_LoRa_ReceiveBytes(g_rx_buf, sizeof(g_rx_buf), 5, 3);
+    if (g_rx_len > 0)
+    {
+        /* 收到的数据就在 g_rx_buf 里，长度是 g_rx_len */
+    }
+    /* USER CODE END WHILE */
+  }
+}

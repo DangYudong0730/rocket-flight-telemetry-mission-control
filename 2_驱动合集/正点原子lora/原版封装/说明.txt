@@ -1,0 +1,34 @@
+Drivers/BSP/ATK_MW1278D/atk_mw1278d.c
+Drivers/BSP/ATK_MW1278D/atk_mw1278d.h
+
+这两个是模块控制层，作用包括：
+初始化模块
+进入配置模式 / 退出配置模式
+发 AT 指令
+设置地址、信道、功率、空中速率、串口波特率
+判断模块忙不忙（AUX）
+
+配地址
+配信道
+配透传模式
+配模块参数
+
+
+负责 LoRa 串口收发的
+Drivers/BSP/ATK_MW1278D/atk_mw1278d_uart.c
+Drivers/BSP/ATK_MW1278D/atk_mw1278d_uart.h
+
+这两个是模块 UART 通信层，作用包括：
+
+初始化 LoRa 所用串口
+发送字符串到模块
+接收模块返回的数据
+用定时器判断“一帧数据接收完成”
+
+里面的函数：
+
+atk_mw1278d_uart_init()
+atk_mw1278d_uart_printf()
+atk_mw1278d_uart_rx_get_frame()
+atk_mw1278d_uart_rx_restart()
+

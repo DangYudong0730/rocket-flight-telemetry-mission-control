@@ -1,0 +1,50 @@
+GPS串口配置:
+波特率9600
+GPS刷新频率:2Hz
+模式:异步
+DMA模式:Circular
+
+本模块用于接收 GPS 模块输出的 NMEA 文本数据，并从 GGA 语句中提取以下 4 个信息：
+UTC 时间
+纬度
+经度
+海拔
+
+这个模块的使用逻辑可以概括为 3 步：
+
+第一步：初始化
+GPS_DMA_Simple_Init(&huart3);
+GPS_DMA_Simple_Start();
+
+第二步：主循环轮询
+GPS_DMA_Simple_Poll();
+
+第三步：读取结果
+GPS_DMA_Simple_GetData(&gps_data);
+
+然后直接取：
+时间gps_data.utc
+维度gps_data.latitude
+经度gps_data.longitude
+海拔gps_data.altitude
+
+使用方法
+①私有引用:
+#include "gps_dma_simple.h"
+②私有变量:
+GPS_DMA_SimpleData_t gps_data;
+③初始化  /* USER CODE BEGIN 2 */
+GPS_DMA_Simple_Init(&huart3);
+GPS_DMA_Simple_Start();
+
+④在死循环中调用
+GPS_DMA_Simple_Poll();
+GPS_DMA_Simple_GetData(&gps_data);
+if (gps_data.data_ready && gps_data.fix_valid)
+{
+    /* 使用这四个变量 */
+    gps_data.utc;
+    gps_data.latitude;
+    gps_data.longitude;
+    gps_data.altitude;
+}

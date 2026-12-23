@@ -1,0 +1,131 @@
+LoRa 串口走 USART1：PA9/PA10
+AUX = PA12
+MD0 = PA11
+
+CubeMX 要怎么配
+
+你这次要这样配：
+
+USART1
+
+Asynchronous
+BaudRate = 115200
+TX = PA9
+RX = PA10
+
+GPIO
+
+PA11 = GPIO_Output
+PA12 = GPIO_Input，建议 Pull-up
+
+NVIC
+
+勾上 USART1 global interrupt
+
+这个中断必须开，不然模块 AT 应答接收不到。
+
+1）头文件区
+
+放到：
+
+/* USER CODE BEGIN Includes */
+/* USER CODE END Includes */
+
+中间加：
+
+#include "atk_mw1278d.h"
+2）全局变量区
+
+放到：
+
+/* USER CODE BEGIN PV */
+/* USER CODE END PV */
+
+中间加：
+
+static atk_mw1278d_boot_cfg_t g_lora_cfg;
+3）回调函数区
+
+放到：
+
+/* USER CODE BEGIN 0 */
+/* USER CODE END 0 */
+
+中间加：
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    atk_mw1278d_uart_rx_cplt_callback(huart);
+}
+4）初始化区
+
+在 main() 里，MX_GPIO_Init();、MX_USART1_UART_Init(); 后面，加到：
+
+/* USER CODE BEGIN 2 */
+/* USER CODE END 2 */
+
+中间：
+
+HAL_Delay(200);
+
+atk_mw1278d_bind_uart(&huart1);
+
+atk_mw1278d_boot_cfg_default(&g_lora_cfg);
+g_lora_cfg.addr = 0x0001;
+g_lora_cfg.channel = 23;
+g_lora_cfg.wlrate = ATK_MW1278D_WLRATE_19K2;
+g_lora_cfg.tpower = ATK_MW1278D_TPOWER_20DBM;
+g_lora_cfg.uart_baud = ATK_MW1278D_UARTRATE_115200BPS;
+
+atk_mw1278d_boot_auto_config(&g_lora_cfg);
+5）主循环区
+
+放到 while(1) 里：
+
+atk_mw1278d_send_text("Hello LoRa from PA9 PA10\r\n");
+HAL_Delay(1000);
+你后面只需要改哪几个地方
+
+就在这几行改：
+
+g_lora_cfg.addr = 0x0001;
+g_lora_cfg.channel = 23;
+g_lora_cfg.wlrate = ATK_MW1278D_WLRATE_19K2;
+g_lora_cfg.tpower = ATK_MW1278D_TPOWER_20DBM;
+g_lora_cfg.uart_baud = ATK_MW1278D_UARTRATE_115200BPS;
+
+分别是：
+
+地址
+信道
+空中速率
+发射功率
+模块串口波特率
+你会用到哪些函数
+
+初始化时用：
+
+atk_mw1278d_bind_uart(&huart1);
+atk_mw1278d_boot_cfg_default(&g_lora_cfg);
+atk_mw1278d_boot_auto_config(&g_lora_cfg);
+
+发送时用：
+
+atk_mw1278d_send_text("xxxx\r\n");
+
+或者发原始数据：
+
+atk_mw1278d_send_bytes(buf, len);
+
+中断回调里用：
+
+atk_mw1278d_uart_rx_cplt_callback(huart);
+这包现在已经帮你做了什么
+
+已经封好的内容有：
+
+上电自动尝试常见波特率接管模块
+自动进入配置模式
+自动配置地址、信道、功率、透传模式、115200
+然后退出配置模式
+主循环直接发字符串就行

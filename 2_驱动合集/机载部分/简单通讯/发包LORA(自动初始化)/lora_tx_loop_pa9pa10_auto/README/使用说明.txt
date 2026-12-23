@@ -1,0 +1,104 @@
+【这包是干什么的】
+这是一个 STM32F103C8T6 + STM32CubeIDE 的直放版驱动。
+功能是：
+1. LoRa 接在 USART1：PA9/PA10
+2. AUX = PA12
+3. MD0 = PA11
+4. 上电自动尝试接管模块，并把模块配置到你指定的地址/信道/功率/空中速率/115200
+5. 然后在 while(1) 里循环发送内容
+
+--------------------------------------------------
+【一、文件放哪】
+把这 4 个文件复制到你的工程里：
+
+Core/Inc/atk_mw1278d.h
+Core/Inc/atk_mw1278d_uart.h
+Core/Src/atk_mw1278d.c
+Core/Src/atk_mw1278d_uart.c
+
+不要放 Drivers/BSP。
+直接放 Core/Inc 和 Core/Src，最省事。
+
+--------------------------------------------------
+【二、CubeMX 要怎么配】
+
+1. USART1
+   - Mode: Asynchronous
+   - BaudRate: 115200
+   - TX = PA9
+   - RX = PA10
+
+2. GPIO
+   - PA11 -> GPIO_Output
+   - PA12 -> GPIO_Input，Pull-up
+
+3. NVIC
+   - 勾上 USART1 global interrupt
+
+4. 生成代码
+
+--------------------------------------------------
+【三、main.c 里哪里放什么】
+
+看同目录下这个文件：
+README/main_插入示例.txt
+
+完全按里面的 5 个位置插进去就行。
+
+--------------------------------------------------
+【四、你真正会改的地方】
+
+在 main.c 初始化区，改这几个：
+
+g_lora_cfg.addr = 0x0001;
+g_lora_cfg.channel = 23;
+g_lora_cfg.wlrate = ATK_MW1278D_WLRATE_19K2;
+g_lora_cfg.tpower = ATK_MW1278D_TPOWER_20DBM;
+g_lora_cfg.uart_baud = ATK_MW1278D_UARTRATE_115200BPS;
+
+--------------------------------------------------
+【五、你会用到哪些函数】
+
+1. atk_mw1278d_bind_uart(&huart1);
+   作用：把驱动绑定到 USART1
+
+2. atk_mw1278d_boot_cfg_default(&g_lora_cfg);
+   作用：先装一套默认配置
+
+3. atk_mw1278d_boot_auto_config(&g_lora_cfg);
+   作用：上电自动尝试 115200/57600/38400/19200/9600/4800/2400/1200，
+         哪个能发 AT 通就接管哪个，然后写入地址、信道、透传模式、功率、串口波特率
+
+4. atk_mw1278d_send_text("xxxx\r\n");
+   作用：发字符串
+
+5. atk_mw1278d_send_bytes(buf, len);
+   作用：发原始字节流
+
+6. atk_mw1278d_uart_rx_cplt_callback(huart);
+   作用：放到 HAL_UART_RxCpltCallback 里面，用来接收模块应答
+
+--------------------------------------------------
+【六、最小使用逻辑】
+
+main() 初始化后写：
+
+HAL_Delay(200);
+atk_mw1278d_bind_uart(&huart1);
+
+atk_mw1278d_boot_cfg_default(&g_lora_cfg);
+g_lora_cfg.addr = 0x0001;
+g_lora_cfg.channel = 23;
+atk_mw1278d_boot_auto_config(&g_lora_cfg);
+
+while (1)
+{
+    atk_mw1278d_send_text("Hello LoRa from PA9 PA10\r\n");
+    HAL_Delay(1000);
+}
+
+--------------------------------------------------
+【七、注意】
+1. 如果 USART1 中断没开，自动配置大概率失败
+2. 如果模块原本不是 AT 固件，这套 AT 指令配置法就不通
+3. 如果以后不想循环发字符串，直接把 while(1) 里的 atk_mw1278d_send_text(...) 换成你自己的数据包即可

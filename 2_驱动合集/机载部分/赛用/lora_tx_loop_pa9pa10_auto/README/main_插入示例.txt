@@ -1,0 +1,52 @@
+/* ========= main.c 里你只需要插这些 ========= */
+
+/* 1) 头文件区：
+   放到
+   USER CODE BEGIN Includes
+   USER CODE END Includes
+   中间 */
+#include "atk_mw1278d.h"
+
+/* 2) 全局变量区：
+   放到
+   USER CODE BEGIN PV
+   USER CODE END PV
+   中间 */
+static atk_mw1278d_boot_cfg_t g_lora_cfg;
+
+/* 3) 回调函数区：
+   放到
+   USER CODE BEGIN 0
+   USER CODE END 0
+   中间 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    atk_mw1278d_uart_rx_cplt_callback(huart);
+}
+
+/* 4) 初始化区：
+   main() 里
+   MX_GPIO_Init();
+   MX_USART1_UART_Init();
+   之后，放到
+   USER CODE BEGIN 2
+   USER CODE END 2
+   中间 */
+
+HAL_Delay(200);
+
+atk_mw1278d_bind_uart(&huart1);
+
+atk_mw1278d_boot_cfg_default(&g_lora_cfg);
+g_lora_cfg.addr = 0x0001;                              // 改地址
+g_lora_cfg.channel = 23;                              // 改信道
+g_lora_cfg.wlrate = ATK_MW1278D_WLRATE_19K2;          // 改空中速率
+g_lora_cfg.tpower = ATK_MW1278D_TPOWER_20DBM;         // 改功率
+g_lora_cfg.uart_baud = ATK_MW1278D_UARTRATE_115200BPS;// 模块串口改到115200
+
+atk_mw1278d_boot_auto_config(&g_lora_cfg);
+
+/* 5) 主循环区：
+   放到 while(1) 里面 */
+atk_mw1278d_send_text("Hello LoRa from PA9 PA10\r\n");
+HAL_Delay(1000);

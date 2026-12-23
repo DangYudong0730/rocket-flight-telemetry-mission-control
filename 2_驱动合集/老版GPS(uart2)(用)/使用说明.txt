@@ -1,0 +1,204 @@
+main.c 里面怎么调用
+
+在 main.c 顶部加入：
+
+#include "gps_uart2.h"
+#include <stdio.h>
+#include <string.h>
+
+在初始化部分加入：
+
+MX_USART2_UART_Init();
+
+GPS_UART2_Init();
+
+注意顺序：
+
+HAL_Init();
+SystemClock_Config();
+
+MX_GPIO_Init();
+MX_USART2_UART_Init();
+
+GPS_UART2_Init();
+
+在 while(1) 里面调用：
+
+while (1)
+{
+    GPS_UART2_Task();
+
+    if (GPS_UART2_HasNewData())
+    {
+        GPS_Data_t gps = GPS_UART2_GetData();
+
+        GPS_UART2_ClearNewFlag();
+
+        if (gps.valid)
+        {
+            // 这里说明已经定位成功
+            // gps.utc       UTC时间
+            // gps.latitude  纬度
+            // gps.longitude 经度
+            // gps.altitude  海拔
+            // gps.satellites 卫星数量
+        }
+        else
+        {
+            // 还没有定位
+        }
+    }
+}
+
+在 main.c 里面找到这个回调函数，如果没有就自己加到文件末尾：
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    GPS_UART2_RxCpltCallback(huart);
+}
+
+如果你原来已经有这个函数，就不要重复写，改成这样：
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    GPS_UART2_RxCpltCallback(huart);
+
+    // 你原来的其他串口处理代码可以继续放这里
+}
+四、这套驱动里可用的函数
+1. 初始化 GPS
+GPS_UART2_Init();
+
+作用：开启 USART2 中断接收。
+
+必须放在：
+
+MX_USART2_UART_Init();
+
+后面。
+
+2. GPS 主循环任务
+GPS_UART2_Task();
+
+作用：解析收到的 GPS 数据。
+
+必须放在：
+
+while (1)
+{
+    GPS_UART2_Task();
+}
+
+里面一直跑。
+
+3. UART 中断回调处理
+GPS_UART2_RxCpltCallback(huart);
+
+作用：接收 GPS 发来的每一个字节。
+
+放在：
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    GPS_UART2_RxCpltCallback(huart);
+}
+
+里面。
+
+4. 判断有没有新数据
+GPS_UART2_HasNewData();
+
+返回：
+
+1 = 有新数据
+0 = 没有新数据
+5. 清除新数据标志
+GPS_UART2_ClearNewFlag();
+
+一般在读取完数据后调用。
+
+6. 判断 GPS 是否定位成功
+GPS_UART2_IsValid();
+
+返回：
+
+1 = 定位成功
+0 = 未定位
+7. 获取完整 GPS 数据
+GPS_Data_t gps = GPS_UART2_GetData();
+
+可以这样用：
+
+GPS_Data_t gps = GPS_UART2_GetData();
+
+if (gps.valid)
+{
+    float lat = gps.latitude;
+    float lon = gps.longitude;
+    float alt = gps.altitude;
+}
+8. 单独获取纬度
+float lat = GPS_UART2_GetLatitude();
+
+单位：十进制度。
+
+例如：
+
+45.756321
+9. 单独获取经度
+float lon = GPS_UART2_GetLongitude();
+
+单位：十进制度。
+
+例如：
+
+126.642113
+10. 单独获取海拔
+float alt = GPS_UART2_GetAltitude();
+
+单位：米。
+
+11. 获取卫星数量
+uint8_t sats = GPS_UART2_GetSatellites();
+12. 获取 UTC 时间
+const char *utc = GPS_UART2_GetUTCString();
+
+例如输出：
+
+123519.00
+
+这个是 UTC 时间，不是北京时间。
+
+北京时间大约是：
+
+UTC + 8小时
+13. 获取最近一条原始 GPS 语句
+const char *line = GPS_UART2_GetLastLine();
+
+这个适合调试，比如你想通过串口1打印出来看看 GPS 到底有没有数据。
+
+五、最常用变量说明
+
+你真正后面做遥测包，一般只用这些：
+
+GPS_Data_t gps = GPS_UART2_GetData();
+
+gps.valid       // 是否定位成功
+gps.utc         // UTC时间
+gps.latitude    // 纬度
+gps.longitude   // 经度
+gps.altitude    // 海拔
+gps.satellites  // 卫星数量
+
+最常见判断方式：
+
+GPS_Data_t gps = GPS_UART2_GetData();
+
+if (gps.valid)
+{
+    // 可以打包进遥测数据
+}
+else
+{
+    // GPS还没定位，不建议使用经纬度
+}

@@ -1,0 +1,155 @@
+LoRa VCC  -> 3.3V/5V
+LoRa GND  -> GND
+LoRa RXD  -> PA2  (USART2_TX)
+LoRa TXD  -> PA3  (USART2_RX)
+LoRa MD0  -> PA0
+LoRa AUX  -> PA1
+TTL RX    -> PA9  (USART1_TX)
+TTL TX    -> PA10 (USART1_RX，可不接)
+
+从lora接收,从TTL转发出去,开机就配置到115200
+
+位置 1：头文件区
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+在中间加：
+#include "atk_mw1278d.h"
+
+位置 2：全局变量区
+/* USER CODE BEGIN PV */
+
+/* USER CODE END PV */
+
+在中间加：
+static atk_mw1278d_boot_cfg_t g_lora_cfg;
+
+位置 3：函数区，加串口接收回调
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+在中间加：
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    atk_mw1278d_rx_cplt_callback(huart);
+}
+
+这段就是让驱动接管 USART2 的接收中断。
+
+位置 4：初始化代码放哪里
+
+找到 main() 里面这几句：
+
+MX_GPIO_Init();
+MX_USART1_UART_Init();
+MX_USART2_UART_Init();
+
+在它们后面，放到：
+/* USER CODE BEGIN 2 */
+
+/* USER CODE END 2 */
+
+中间加下面这段：
+
+HAL_Delay(200);
+
+/* 1. 绑定 LoRa 串口和调试串口 */
+atk_mw1278d_bind_lora_uart(&huart2);
+atk_mw1278d_bind_debug_uart(&huart1);
+
+/* 2. 先装默认配置 */
+atk_mw1278d_boot_cfg_default(&g_lora_cfg);
+
+/* 3. 改成你要的参数 */
+g_lora_cfg.addr = 0x0001;                              // 设备地址
+g_lora_cfg.channel = 23;                              // 信道 0~83
+g_lora_cfg.wlrate = ATK_MW1278D_WLRATE_19K2;          // 空中速率
+g_lora_cfg.tpower = ATK_MW1278D_TPOWER_20DBM;         // 发射功率
+g_lora_cfg.uart_baud = ATK_MW1278D_UARTRATE_115200BPS;// 模块串口波特率
+
+/* 4. 上电自动配置 LoRa */
+atk_mw1278d_boot_auto_config(&g_lora_cfg);
+
+位置 5：主循环里放转发
+
+找到：
+
+while (1)
+{
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+}
+
+改成这样：
+while (1)
+{
+    atk_mw1278d_forward_to_uart(&huart1);
+
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+}
+
+这句的意思就是：
+
+LoRa 收到一整帧
+就从 USART1 原样发出去
+四、你实际只需要改哪些地方
+
+你以后最常改的就这几个：
+
+g_lora_cfg.addr = 0x0001;
+g_lora_cfg.channel = 23;
+g_lora_cfg.wlrate = ATK_MW1278D_WLRATE_19K2;
+g_lora_cfg.tpower = ATK_MW1278D_TPOWER_20DBM;
+g_lora_cfg.uart_baud = ATK_MW1278D_UARTRATE_115200BPS;
+
+对应意思：
+
+addr：地址
+channel：信道
+wlrate：空中速率
+tpower：发射功率
+uart_baud：LoRa 模块串口波特率
+
+
+五、你到底要用哪些函数
+
+你别记一大堆，真正会用的就 5 个：
+
+初始化时用
+atk_mw1278d_bind_lora_uart(&huart2);
+
+把驱动绑定到 LoRa 串口
+atk_mw1278d_bind_debug_uart(&huart1);
+
+把调试输出绑到 TTL 串口
+atk_mw1278d_boot_cfg_default(&g_lora_cfg);
+
+先装默认参数
+atk_mw1278d_boot_auto_config(&g_lora_cfg);
+
+上电自动尝试波特率，自动配置地址/信道/模式/115200
+
+循环里用
+atk_mw1278d_forward_to_uart(&huart1);
+
+LoRa 收到一帧，就原样从 TTL 发出去
+
+中断回调里用
+atk_mw1278d_rx_cplt_callback(huart);
+六、一个最小可用的 main.c 改法总结
+
+你照这个顺序做就行：
+
+CubeMX 开好 USART1 / USART2 / PA0 / PA1 / USART2中断
+把 4 个驱动文件放到 Core/Inc 和 Core/Src
+main.c 加头文件
+main.c 加 g_lora_cfg
+main.c 加 HAL_UART_RxCpltCallback
+USER CODE BEGIN 2 里写初始化绑定和自动配置
+while(1) 里写 atk_mw1278d_forward_to_uart(&huart1);
+

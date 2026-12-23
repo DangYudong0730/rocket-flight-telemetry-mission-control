@@ -1,0 +1,1 @@
+﻿recv_time,source_name,source_hex,seq,ver,length,utc_ms,lon_deg,lat_deg,gps_alt_m,roll_deg,pitch_deg,yaw_deg,baro_alt_m,heading_deg,parachute_state,popup_state,crc_recv,crc_calc,raw_hex

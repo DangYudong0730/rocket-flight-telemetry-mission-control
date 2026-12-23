@@ -1,0 +1,191 @@
+PA5 -> GY91 SCL （SPI1_SCK）
+PA6 -> GY91 SDO / SAO / SUD（SPI1_MISO）
+PA7 -> GY91 SDA （SPI1_MOSI）
+PA4 -> GY91 NCS （给 MPU9250 做片选）                                      自定义命名GY91control2
+PB0 -> GY91 CSB （给 BMP280 做片选，额外借一个 GPIO）         自定义命名GY91control1
+3V3 -> GY91 3V3
+GND -> GY91 GND
+
+
+把 SPI1 配成：
+
+Mode: Full Duplex Master
+Data Size: 8 Bits
+First Bit: MSB First
+Clock Polarity: Low
+Clock Phase: 1 Edge
+NSS: Software
+Prescaler: 先用 128，求稳
+
+PA4 -> GPIO_Output
+PB0 -> GPIO_Output
+上电默认拉高电平
+
+
+驱动特色功能:
+气压高度可以做成开机自动归零为 0 m,开机先取一段气压均值作为地面基准压 P0，后面都算相对高度
+磁力计AK8963 上电后让模块经过多方向转动校准，才能把偏置和比例因子估出来
+
+main.c中的待用函数
+1）初始化
+GY91_Init(&hspi1);
+
+作用：
+初始化 MPU9250
+初始化磁力计
+初始化 BMP280
+自动做陀螺仪校准
+自动把当前高度归零成 0m
+
+2）更新姿态数据
+GY91_UpdateIMU(&g_imu);
+
+作用：
+把最新的姿态数据更新到 g_imu 里面。
+调用后你就可以直接用：
+
+g_imu.roll
+g_imu.pitch
+g_imu.yaw
+
+3）更新气压和高度
+GY91_ReadBaro(&g_baro);
+作用：
+把最新的气压、高度、温度更新到 g_baro 里面。
+
+调用后你就可以直接用：
+
+g_baro.relative_altitude_m
+g_baro.pressure_hpa
+g_baro.temperature_c
+
+4）看磁力计校准好没好
+GY91_GetCalibDone()
+
+返回值：
+
+0：没校准好
+1：校准好了
+
+5）看磁力计在线没在线
+GY91_IsMagOnline()
+
+返回值：
+0：磁力计没通
+1：磁力计在线
+
+6）看气压计在线没在线
+GY91_IsBaroOnline()
+
+返回值：
+0：BMP280 没通
+1：BMP280 在线
+
+7）手动把当前高度重新归零
+GY91_BaroZeroNow(64, 20);
+
+作用：
+把当前高度重新当成 0m
+
+
+main.c用法
+1. 先在 main.c 顶部加
+#include "gy91_spi.h"
+2. 在全局变量区加
+GY91_IMU_t  g_imu = {0};
+GY91_BARO_t g_baro = {0};
+3. 初始化里这样写
+
+放在：
+
+MX_GPIO_Init();
+MX_SPI1_Init();
+MX_USART1_UART_Init();
+
+后面：
+
+GY91_Init(&hspi1);
+4. while(1) 里这样用
+while (1)
+{
+    GY91_UpdateIMU(&g_imu);
+
+    if (GY91_IsBaroOnline())
+    {
+        GY91_ReadBaro(&g_baro);
+    }
+
+    /* 下面这些值你直接用 */
+    /* g_imu.roll */
+    /* g_imu.pitch */
+    /* g_imu.yaw */
+    /* g_baro.relative_altitude_m */
+}
+你能直接调用的函数
+初始化
+GY91_Init(&hspi1);
+
+作用：启动整个驱动
+
+更新姿态
+GY91_UpdateIMU(&g_imu);
+
+作用：更新姿态角到 g_imu
+
+更新气压和高度
+GY91_ReadBaro(&g_baro);
+
+作用：更新高度和气压到 g_baro
+
+看磁力计校准好没
+GY91_GetCalibDone();
+
+返回：
+
+0 没好
+1 好了
+看磁力计在线没
+GY91_IsMagOnline();
+
+返回：
+
+0 不在线
+1 在线
+看气压计在线没
+GY91_IsBaroOnline();
+
+返回：
+
+0 不在线
+1 在线
+重新把当前高度设成 0m
+GY91_BaroZeroNow(64, 20);
+你能直接用的变量
+姿态角
+g_imu.roll
+g_imu.pitch
+g_imu.yaw
+高度
+g_baro.relative_altitude_m
+气压和温度
+g_baro.pressure_hpa
+g_baro.temperature_c
+其他
+g_imu.ax_g
+g_imu.ay_g
+g_imu.az_g
+
+g_imu.gx_dps
+g_imu.gy_dps
+g_imu.gz_dps
+
+g_imu.mx_uT
+g_imu.my_uT
+g_imu.mz_uT
+
+
+
+
+
+
+

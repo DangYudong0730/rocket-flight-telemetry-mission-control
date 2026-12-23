@@ -1,0 +1,5 @@
+LORA初始化函数定义为:
+ LORA_Init(UART_HandleTypeDef *huart, uint8_t channel, uint16_t address)
+需要依次提供LORA使用的UART串口编号,信道(两位数)和地址(五位数)
+若要收发信息,直接对LORA使用的UART串口进行常规信息传递指令
+如HAL_UART_Receive,HAL_UART_Transmit即可
